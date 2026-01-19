@@ -1,0 +1,187 @@
+# Customer Churn Analysis and Prediction
+
+# Saiket Systems – Machine Learning Internship
+
+# ======================================================
+
+
+# 1. IMPORT REQUIRED LIBRARIES
+
+# -----------------------------
+
+import pandas as pd 
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split 
+from sklearn.preprocessing import LabelEncoder 
+from sklearn.ensemble import RandomForestClassifier 
+from sklearn.metrics import ( accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, classification_report, confusion_matrix ) 
+import joblib
+
+# -----------------------------
+
+# 2. LOAD THE DATASET
+
+# -----------------------------
+
+# Update path if required
+
+data = pd.read_csv('Telco_Customer_Churn_Dataset.CSV')
+
+print('Dataset Shape:', data.shape) 
+data.head()
+
+# -----------------------------
+
+# 3. DATA UNDERSTANDING
+
+#----------------------------
+
+print('\nDataset Info:')
+data.info()
+
+print('\nMissing Values:')
+print(data.isnull().sum())
+
+#-----------------------------
+
+#4. DATA CLEANING & PREPROCESSING (TASK 1)
+
+#-----------------------------
+
+# Convert TotalCharges to numeric
+
+if 'TotalCharges' in data.columns: data['TotalCharges'] = pd.to_numeric(data['TotalCharges'], errors='coerce')
+data['TotalCharges'].fillna(data['TotalCharges'].median(), inplace=True)
+
+# Drop customerID (not useful for ML)
+
+if 'customerID' in data.columns: data.drop('customerID', axis=1, inplace=True)
+
+# Encode categorical variables
+
+le = LabelEncoder() 
+for col in data.select_dtypes(include='object').columns: data[col] = le.fit_transform(data[col])
+
+print('\nData after preprocessing:') 
+data.head()
+
+#-----------------------------
+
+#5. FEATURE & TARGET SELECTION (TASK 3)
+
+#----------------------------
+
+X = data.drop('Churn', axis=1)
+y = data['Churn']
+
+print('Feature Shape:', X.shape) 
+print('Target Shape:', y.shape)
+
+#-----------------------------
+
+#6. TRAIN-TEST SPLIT (TASK 2)
+
+#-----------------------------
+
+X_train, X_test, y_train, y_test = train_test_split( X, y, test_size=0.2, random_state=42 )
+
+print('Training Set:', X_train.shape)
+print('Testing Set:', X_test.shape)
+
+#----------------------------
+
+# 7. MODEL SELECTION (TASK 4)
+
+# -----------------------------
+
+# Random Forest Classifier
+
+model = RandomForestClassifier(random_state=42)
+
+# ---------------------------
+
+# 8. MODEL TRAINING (TASK 5)
+
+# -----------------------------
+
+model.fit(X_train, y_train)
+print('Model training completed.')
+
+# -----------------------------
+
+# 9. MODEL EVALUATION (TASK 6)
+
+# -----------------------------
+
+y_pred = model.predict(X_test) 
+y_prob = model.predict_proba(X_test)[:, 1]
+
+accuracy = accuracy_score(y_test, y_pred)
+precision = precision_score(y_test, y_pred) 
+recall = recall_score(y_test, y_pred) 
+f1 = f1_score(y_test, y_pred)
+roc_auc = roc_auc_score(y_test, y_prob)
+
+print('\nModel Performance Metrics:')
+print('Accuracy :', round(accuracy, 4))
+print('Precision:', round(precision, 4))
+print('Recall   :', round(recall, 4))
+print('F1 Score :', round(f1, 4)) 
+print('ROC-AUC  :', round(roc_auc, 4))
+
+print('\nClassification Report:') 
+print(classification_report(y_test, y_pred))
+
+print('\nConfusion Matrix:')
+print(confusion_matrix(y_test, y_pred))
+
+# -----------------------------
+
+# 10. FEATURE IMPORTANCE ANALYSIS
+
+# -----------------------------
+
+feature_importance = pd.Series(
+     model.feature_importances_,
+       index=X.columns
+        ).sort_values(ascending=False)
+
+print('\nTop 10 Important Features:')
+print(feature_importance.head(10))
+
+plt.figure(figsize=(8, 5)) 
+sns.barplot(x=feature_importance.head(10), y=feature_importance.head(10).index)
+plt.title('Top 10 Feature Importances') 
+plt.xlabel('Importance Score')
+plt.ylabel('Features')
+plt.tight_layout()
+plt.show()
+
+# -----------------------------
+
+# 11. SAVE TRAINED MODEL
+
+# -----------------------------
+
+joblib.dump(model, 'churn_prediction_model.pkl') 
+print('Model saved as churn_prediction_model.pkl')
+
+# -----------------------------
+
+# 12. FINAL CONCLUSION
+
+# -----------------------------
+
+print('\nConclusion:') 
+print('This project successfully predicts customer churn using a Random Forest model.') 
+print('Key factors influencing churn include tenure, contract type, and monthly charges.') 
+print('The model can help telecom companies take proactive steps to retain customers.')
+
+print("\n📊 MODEL RESULTS DISPLAYED ABOVE")
+print("✅ PROGRAM FINISHED SUCCESSFULLY")
+
+import matplotlib.pyplot as plt
+plt.show(block=True)
